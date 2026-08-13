@@ -1,0 +1,59 @@
+Inital prompt:
+Goal: Build a working full-stack MVP of the QLD construction-document summariser.
+End result: a running app I can open at http://localhost:3000 where I upload a
+construction PDF (progress claim, tax invoice, or subcontract) and get back a
+plain-language summary card plus a "flags for your review" panel in a two-pane
+review UI. Backend is FastAPI; the LLM runs through the provider abstraction
+(Gemini Flash-Lite primary, Ollama swappable). Plus a QA test report proving it
+works against synthetic sample documents.
+
+Work entirely inline, by yourself. Do NOT spawn subagents or a team for this
+build — per CLAUDE.md, default to working inline and only delegate when a task
+clearly earns it. Nothing here does.
+
+BEFORE WRITING ANY CODE:
+Read CLAUDE.md, PROJECT.md, and DESIGN.md in full and treat all three as binding.
+- CLAUDE.md governs HOW you work (minimal diffs, risk gate, verification, inline-first).
+- PROJECT.md defines WHAT we're building, the tech stack, the QLD construction
+  terminology, and the accountability firewall.
+- DESIGN.md defines the UI direction.
+If anything I ask conflicts with these files, follow the files and tell me.
+
+THE RULE YOU CANNOT BREAK (from PROJECT.md):
+This is a SUMMARISER, not an authenticator. It surfaces observations about
+documents; it never makes determinations about the world. No validity or
+compliance verdicts, no "you owe $X", no computing statutory deadlines, no
+approve/reject. Every output states what the document says, points back to the
+source, and carries the disclaimer. If any feature would breach this, STOP and
+flag it before building it.
+
+Give me a short plan in plan mode BEFORE building, then work through it in this order:
+
+1. Scaffold: FastAPI backend, Next.js + Tailwind + shadcn/ui frontend, SQLite.
+2. Contract: define the shared API contract and the Pydantic + TypeScript types
+   for the summary card and the "flags" panel. Lock this before building against it.
+3. Backend: text-extraction-first (PyMuPDF/pdfplumber); the LLMProvider abstraction
+   with GeminiProvider (structured output via response_schema) and OllamaProvider;
+   the Tier-1 general classify+summarise pipeline; and ONE Tier-2 enriched schema
+   (the progress claim). Return schema-validated cards only.
+4. Frontend: the two-pane review UI per DESIGN.md — upload/drop zone → source
+   document on the left, summary card + "flags for your review" panel on the right,
+   disclaimer in the footer. Wire fetch calls to the locked contract.
+5. QA: pytest tests against synthetic sample documents in samples/ (progress claim,
+   tax invoice, subcontract). Unit tests for extraction and classification, then one
+   end-to-end test. NEVER use real client data.
+
+KEEP TOKEN COST LOW:
+- Scope your reading — open only the files you need for the current step, not the
+  whole repo. Don't re-read files already in context.
+- Build with the cheapest working model; don't reach for a bigger one unless a step
+  actually fails without it.
+- Use Ollama locally while iterating on prompts/pipeline logic; only call Gemini when
+  you need to verify real output quality.
+- Only escalate to subagents if a genuinely independent, context-heavy task appears
+  mid-build — and ask me first before spinning any up.
+
+FINAL DELIVERABLES:
+- A running app at http://localhost:3000 that summarises an uploaded construction PDF.
+- tests/report.md — pass/fail results of the QA suite.
+- docs/build-summary.md — what was built, key decisions, and how to run it.
