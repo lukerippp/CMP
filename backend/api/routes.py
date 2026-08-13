@@ -11,7 +11,7 @@ from backend.db.database import get_db, engine
 from backend.db import models as db_models
 from backend.extraction.pdf import extract_text
 from backend.models.schemas import (
-    DocType, ProcessedDocument, ProgressClaimCard, Tier1Card
+    DocType, ProcessedDocument, Tier1Card, CARD_CLASS_REGISTRY
 )
 from backend.pipeline.classify import classify_document
 from backend.pipeline.summarise import summarise_document
@@ -69,10 +69,8 @@ def get_document(doc_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Document not found.")
 
     data = json.loads(record.card_json)
-    if data.get("doc_type") == DocType.PROGRESS_CLAIM.value:
-        card = ProgressClaimCard.model_validate(data)
-    else:
-        card = Tier1Card.model_validate(data)
+    card_class = CARD_CLASS_REGISTRY.get(data.get("doc_type", ""), Tier1Card)
+    card = card_class.model_validate(data)
 
     return ProcessedDocument(
         id=record.id,
